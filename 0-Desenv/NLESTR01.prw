@@ -62,8 +62,9 @@ TRCell():New(oSection1,'DATA'      , cAliasSB2, 'Data'     , '@!', 10)
 TRCell():New(oSection1,'DOC'       , cAliasSB2, 'Documento', '@!',  9)
 TRCell():New(oSection1,'B1_DESC'   , cAliasSB2, 'Descrição do Produto', '@!', 60)
 TRCell():New(oSection1,'B2_QATU'   , cAliasSB2, 'Saldo Atual'         , '@E 999,999.999', 11)
-TRCell():New(oSection1,'B1_UM'     , cAliasSB2, 'UM'       , '@!',  2)
-TRCell():New(oSection1,'B1_MSBLQL' , cAliasSB2, 'Bloqueado', '@!',  1)
+TRCell():New(oSection1,'B1_UM'     , cAliasSB2, 'UM'         , '@!',  2)
+TRCell():New(oSection1,'B1_MSBLQL' , cAliasSB2, 'Bloqueado'  , '@!',  1)
+TRCell():New(oSection1,'B9_CM1'    , cAliasSB2, 'Custo Médio', '@E 999,999.9999', 12)
 
 Return(oReport)
  
@@ -85,15 +86,23 @@ If mv_par07 = 1
 
 	BeginSQL Alias cAliasSB2
 
-		SELECT B2_LOCAL, B2_COD, B2_QATU, '' AS BF_LOCALIZ, B1_MSBLQL, B1_DESC, B1_UM
+		SELECT B2_LOCAL, B2_COD, B2_QATU, '' AS BF_LOCALIZ, B1_MSBLQL, B1_DESC, B1_UM, B9_CM1
 		FROM %Table:SB2% SB2 
 			INNER JOIN %Table:SB1% SB1 ON
-					B1_COD = B2_COD
+					B1_FILIAL = %xFilial:SB1%
+				AND B1_COD = B2_COD
 				AND B1_LOCALIZ <> 'S'
 				AND SB1.%notdel% 
-		WHERE SB2.%notdel% 
+			INNER JOIN %Table:SB9% SB9 ON
+					B9_FILIAL = %xFilial:SB9%
+				AND B9_COD   = B2_COD
+				AND B9_LOCAL = B2_LOCAL
+				AND B9_DATA = %Exp:Dtos(mv_par10)%
+				AND SB9.%notdel% 
+		WHERE B2_FILIAL = %xFilial:SB2%
 			AND B2_LOCAL BETWEEN %Exp:mv_par01% AND %Exp:mv_par02%
 			AND B2_COD BETWEEN %Exp:mv_par03% AND %Exp:mv_par04%
+			AND SB2.%notdel% 
 
 	EndSQL
 		
@@ -105,12 +114,18 @@ ElseIf mv_par07 = 2
 
 	BeginSQL Alias cAliasSB2
 
-		SELECT BF_LOCAL AS B2_LOCAL, BF_PRODUTO AS B2_COD, BF_QUANT AS B2_QATU, BF_LOCALIZ, B1_MSBLQL, B1_DESC, B1_UM
+		SELECT BF_LOCAL AS B2_LOCAL, BF_PRODUTO AS B2_COD, BF_QUANT AS B2_QATU, BF_LOCALIZ, B1_MSBLQL, B1_DESC, B1_UM, B9_CM1
 		FROM %Table:SBF% SBF 
 			INNER JOIN %Table:SB1% SB1 ON
 					B1_COD = BF_PRODUTO
 				AND B1_LOCALIZ = 'S'
 				AND SB1.%notdel% 
+			INNER JOIN %Table:SB9% SB9 ON
+					B9_FILIAL = %xFilial:SB9%
+				AND B9_COD   = BF_PRODUTO
+				AND B9_LOCAL = BF_LOCAL
+				AND B9_DATA  = %Exp:Dtos(mv_par10)%
+				AND SB9.%notdel% 
 		WHERE SBF.%notdel% 
 			AND BF_LOCAL BETWEEN %Exp:mv_par01% AND %Exp:mv_par02%
 			AND BF_PRODUTO BETWEEN %Exp:mv_par03% AND %Exp:mv_par04%
@@ -127,24 +142,36 @@ Else
 
 	BeginSQL Alias cAliasSB2
 
-		SELECT B2_LOCAL, B2_COD, B2_QATU, '' AS BF_LOCALIZ, B1_MSBLQL, B1_DESC, B1_UM
+		SELECT B2_LOCAL, B2_COD, B2_QATU, '' AS BF_LOCALIZ, B1_MSBLQL, B1_DESC, B1_UM, B9_CM1
 		FROM %Table:SB2% SB2 
 			INNER JOIN %Table:SB1% SB1 ON
 					B1_COD = B2_COD
 				AND B1_LOCALIZ <> 'S'
 				AND SB1.%notdel% 
+			INNER JOIN %Table:SB9% SB9 ON
+					B9_FILIAL = %xFilial:SB9%
+				AND B9_COD   = B2_COD
+				AND B9_LOCAL = B2_LOCAL
+				AND B9_DATA = %Exp:Dtos(mv_par10)%
+				AND SB9.%notdel% 
 		WHERE SB2.%notdel% 
 			AND B2_LOCAL BETWEEN %Exp:mv_par01% AND %Exp:mv_par02%
 			AND B2_COD BETWEEN %Exp:mv_par03% AND %Exp:mv_par04%
 
 		UNION ALL
 
-		SELECT BF_LOCAL, BF_PRODUTO, BF_QUANT, BF_LOCALIZ, B1_MSBLQL, B1_DESC, B1_UM
+		SELECT BF_LOCAL, BF_PRODUTO, BF_QUANT, BF_LOCALIZ, B1_MSBLQL, B1_DESC, B1_UM, B9_CM1
 		FROM %Table:SBF% SBF 
 			INNER JOIN %Table:SB1% SB1 ON
 					B1_COD = BF_PRODUTO
 				AND B1_LOCALIZ = 'S'
 				AND SB1.%notdel% 
+			INNER JOIN %Table:SB9% SB9 ON
+					B9_FILIAL = %xFilial:SB9%
+				AND B9_COD   = BF_PRODUTO
+				AND B9_LOCAL = BF_LOCAL
+				AND B9_DATA  = %Exp:Dtos(mv_par10)%
+				AND SB9.%notdel% 
 		WHERE SBF.%notdel% 
 			AND BF_LOCAL BETWEEN %Exp:mv_par01% AND %Exp:mv_par02%
 			AND BF_PRODUTO BETWEEN %Exp:mv_par03% AND %Exp:mv_par04%
@@ -170,7 +197,6 @@ While !(cAliasSB2)->(Eof())
 
 	oReport:IncMeter()
 					
-	oSection1:Cell('CONTAGEM'):SetValue(0)
 	oSection1:Cell('DATA'):SetValue(Alltrim((Dtoc(mv_par05))))
 	oSection1:Cell('DOC'):SetValue(Alltrim((mv_par06)))
 
